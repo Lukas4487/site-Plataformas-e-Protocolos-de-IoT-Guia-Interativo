@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataformas e Protocolos de IoT: Guia Interativo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm & inviting -->
+    <!-- Application Structure Plan: A SPA com navegação por abas para separar "Plataformas" e "Protocolos". Dentro de cada aba, um layout mestre-detalhe é usado: uma lista de seleção lateral permite ao usuário escolher um item (plataforma ou protocolo), e a área de conteúdo principal é atualizada dinamicamente com informações detalhadas, incluindo diagramas de arquitetura recriados com HTML/CSS e visualizações de dados. Uma tabela comparativa em cada seção oferece uma visão geral rápida. Esta estrutura foi escolhida para facilitar a comparação direta e a exploração focada, transformando o texto linear em uma ferramenta de aprendizado interativa e não linear, o que melhora a usabilidade e a retenção de informações. -->
+    <!-- Visualization & Content Choices: Plataformas -> Objetivo: Organizar/Comparar -> Visualização: Diagramas de arquitetura (feitos com HTML/CSS/Flexbox/Grid para representar camadas e fluxos), listas de prós/contras -> Interação: Clique para exibir detalhes -> Justificativa: Diagramas visuais são mais fáceis de entender do que texto puro. Protocolos -> Objetivo: Comparar/Informar -> Visualização: Gráfico de Barras (Chart.js) para comparar complexidade e overhead, diagramas de fluxo (HTML/CSS) para modelos como Pub/Sub -> Interação: Clique para exibir detalhes, visualização de gráfico comparativo -> Justificativa: Um gráfico quantifica as diferenças abstratas entre protocolos, auxiliando na tomada de decisão. A escolha de HTML/CSS para diagramas e Chart.js para gráficos garante conformidade com os requisitos de NÃO-SVG/NÃO-Mermaid. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F5F5DC;
+            color: #5D4037;
+        }
+        .tab-button {
+            transition: all 0.3s ease;
+            border-bottom: 4px solid transparent;
+        }
+        .tab-button.active {
+            border-bottom-color: #A0522D;
+            color: #A0522D;
+            font-weight: 700;
+        }
+        .item-selector {
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+        .item-selector.active {
+            border-left-color: #D2B48C;
+            background-color: #FFF8E1;
+            color: #A0522D;
+        }
+        .card {
+            background-color: #FFFFFF;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            border: 1px solid #EFEBE9;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 50vh;
+        }
+        .pro-con-list li {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 0.5rem;
+        }
+        .pro-con-list .icon {
+            flex-shrink: 0;
+            margin-right: 0.75rem;
+            margin-top: 0.25rem;
+        }
+        .advantage .icon { color: #2E7D32; }
+        .disadvantage .icon { color: #C62828; }
+        .diagram-box {
+            border: 2px solid #D2B48C;
+            background-color: #FFF8E1;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            text-align: center;
+        }
+        .arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0.5rem 0;
+            color: #A0522D;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto p-4 md:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold text-sienna-800" style="color:#A0522D;">Guia Interativo de IoT</h1>
+            <p class="mt-2 text-lg text-gray-700 max-w-3xl mx-auto">Explore as principais plataformas de middleware e protocolos de comunicação para a Internet das Coisas.</p>
+        </header>
+
+        <main class="card p-4 sm:p-6 md:p-8">
+            <nav class="flex justify-center border-b border-gray-200 mb-6">
+                <button id="tab-platforms" class="tab-button text-lg py-4 px-6 active">Plataformas de Middleware</button>
+                <button id="tab-protocols" class="tab-button text-lg py-4 px-6">Protocolos de Comunicação</button>
+            </nav>
+
+            <div id="content-area">
+            </div>
+        </main>
+        <footer class="text-center mt-8 text-sm text-gray-600">
+            <p>Aplicação gerada para fins educacionais e de demonstração.</p>
+        </footer>
+    </div>
+
+    <script>
+        const platformsData = {
+            'Xively': {
+                title: 'Xively (Google Cloud IoT)',
+                description: 'Uma plataforma do Google para implantar aplicações de IoT na nuvem, permitindo que empresas conectem, gerenciem e analisem dados de produtos. Funciona como uma infraestrutura de coleta, gerenciamento e distribuição de dados, disponibilizada como Plataforma como Serviço (PaaS).',
+                architecture: {
+                    type: 'diagram',
+                    title: 'Arquitetura Simplificada da Xively',
+                    elements: [
+                        { type: 'box', label: 'Dispositivos (HTTP, MQTT, Web Sockets)' },
+                        { type: 'arrow', label: '⬇️' },
+                        { type: 'box', label: 'API Xively (Camada de Interoperabilidade)', style: 'bg-orange-100 border-orange-400' },
+                        { type: 'arrow', label: '⬇️' },
+                        { type: 'box', label: 'Barramento de Mensagem Central (Roteamento)', style: 'bg-blue-100 border-blue-400 font-bold' },
+                        { type: 'arrow', label: '⬇️' },
+                        { type: 'box', label: 'Serviços de Negócios e Integração de Sistemas' }
+                    ]
+                },
+                advantages: ['Suporte direto do Google.', 'Fácil integração com dispositivos usando API RESTful.'],
+                disadvantages: ['Pouco suporte para notificações.']
+            },
+            'WSO2': {
+                title: 'WSO2 IoT Server',
+                description: 'Uma provedora de tecnologia de código aberto que suporta o monitoramento, gerenciamento e interação de dispositivos IoT. Sua arquitetura robusta é organizada em camadas horizontais e transversais, projetada para escalabilidade e integração empresarial.',
+                architecture: {
+                    type: 'layers',
+                    title: 'Arquitetura em Camadas da WSO2',
+                    transversal: [
+                        { label: 'Gerenciamento de Dispositivos', style: 'bg-green-100 border-l-4 border-green-500' },
+                        { label: 'Gerenciamento de Acesso e Identidade', style: 'bg-green-100 border-r-4 border-green-500' }
+                    ],
+                    horizontal: [
+                        { label: 'Comunicação com Clientes Externos (APIs, Portais)', style: 'bg-blue-100' },
+                        { label: 'Processamento e Análise de Eventos', style: 'bg-blue-200' },
+                        { label: 'Agregação (Roteamento e Transformação)', style: 'bg-blue-300 text-white' },
+                        { label: 'Camada de Comunicação', style: 'bg-blue-400 text-white' },
+                        { label: 'Dispositivos IoT', style: 'bg-blue-500 text-white' }
+                    ]
+                },
+                advantages: ['Código aberto e altamente customizável.', 'Arquitetura completa e bem estruturada.', 'Excelente para integração de diferentes sistemas e gerenciamento de APIs.'],
+                disadvantages: ['Alta complexidade para projetos mais simples.']
+            },
+            'ThingSpeak': {
+                title: 'ThingSpeak',
+                description: 'Uma plataforma de IoT com recursos de nuvem pública, focada na coleta, visualização e análise de dados em tempo real. É amplamente utilizada para prototipagem e projetos que necessitam de análise de dados, especialmente pela sua forte integração com o MATLAB.',
+                architecture: {
+                    type: 'diagram',
+                    title: 'Fluxo de Trabalho do ThingSpeak',
+                    elements: [
+                        { type: 'box', label: 'Dispositivos (Sensores com Arduino, etc.)' },
+                        { type: 'arrow', label: '➡️ (HTTP)' },
+                        { type: 'box', label: 'Nuvem ThingSpeak (Coleta e Armazenamento)', style: 'bg-blue-100 border-blue-400' },
+                        { type: 'arrow', label: '🔄' },
+                        { type: 'box', label: 'Análise e Visualização (MATLAB, Apps)', style: 'bg-green-100 border-green-400' },
+                    ]
+                },
+                advantages: ['Ideal para prototipagem rápida e prova de conceito.', 'Forte capacidade de análise de dados com MATLAB.', 'Fácil de usar para visualização imediata.'],
+                disadvantages: ['Pouco suporte para conexão simultânea de muitos dispositivos, não sendo ideal para larga escala.']
+            },
+            'OpenIoT': {
+                title: 'OpenIoT',
+                description: 'Uma plataforma de IoT de código aberto focada na incorporação de dados de sensores em infraestruturas de nuvem, com uma forte ênfase em anotação semântica para tornar os dados mais "inteligentes" e facilmente detectáveis.',
+                architecture: {
+                    type: 'diagram',
+                    title: 'Fluxo de Dados no OpenIoT',
+                    elements: [
+                        { type: 'box', label: 'Sensores e Dispositivos' },
+                        { type: 'arrow', label: '⬇️' },
+                        { type: 'box', label: 'X-GSN (Gerencia aquisição e anotação semântica)', style: 'bg-purple-100 border-purple-400' },
+                        { type: 'arrow', label: '⬇️' },
+                        { type: 'box', label: 'LSM (Transforma dados em Linked Data - RDF)', style: 'bg-yellow-100 border-yellow-400' },
+                        { type: 'arrow', label: '⬇️' },
+                        { type: 'box', label: 'Cloud Database (OpenLink Virtuoso)' },
+                    ]
+                },
+                advantages: ['Solução de código aberto e flexível.', 'Forte em anotação semântica, enriquecendo os dados.'],
+                disadvantages: ['A configuração da semântica pode ser complexa.']
+            },
+            'ThingsBoard': {
+                title: 'ThingsBoard',
+                description: 'Uma plataforma de IoT de código aberto projetada para coleta, processamento, visualização e gerenciamento de dispositivos. Suas principais características são escalabilidade, desempenho e tolerância a falhas, sendo capaz de gerenciar um grande número de dispositivos.',
+                architecture: {
+                    type: 'diagram',
+                    title: 'Componentes Principais do ThingsBoard',
+                    elements: [
+                        { type: 'box', label: 'Dispositivos (MQTT, CoAP, HTTP)' },
+                        { type: 'arrow', label: '⬇️' },
+                        { type: 'box', label: 'ThingsBoard Core (Gerenciamento, API, Alertas)', style: 'bg-red-100 border-red-400 font-bold' },
+                        { type: 'arrow', label: '↔️' },
+                        { type: 'box', label: 'Rule Engine (Processamento e Roteamento de Mensagens)', style: 'bg-teal-100 border-teal-400' },
+                        { type: 'arrow', label: '⬇️' },
+                        { type: 'box', label: 'Bancos de Dados (Cassandra, PostgreSQL)' },
+                    ]
+                },
+                advantages: ['Combina escalabilidade, desempenho e tolerância a falhas.', 'Fácil gerenciamento de dispositivos via API.', 'Poderoso mecanismo de regras para alertas e automação.'],
+                disadvantages: ['Pode ter uma curva de aprendizado inicial maior para configuração.']
+            }
+        };
+
+        const protocolsData = {
+            'MQTT': {
+                title: 'MQTT (Message Queuing Telemetry Transport)',
+                description: 'Um protocolo leve de mensagens no padrão publicação/assinatura (publish/subscribe), projetado para conexões com baixa largura de banda e alta latência. É o padrão de fato para a maioria das aplicações IoT.',
+                architecture: {
+                    type: 'diagram',
+                    title: 'Modelo de Comunicação MQTT',
+                    elements: [
+                        { type: 'group', layout: 'horizontal', items: [
+                            { type: 'box', label: 'Publicador (Sensor)' },
+                            { type: 'arrow', label: '➡️ (Publica em Tópico)' },
+                            { type: 'box', label: 'Broker MQTT (Servidor Central)', style: 'bg-blue-100 border-blue-400' },
+                            { type: 'arrow', label: '➡️ (Envia para Assinantes)' },
+                            { type: 'box', label: 'Assinante (Aplicação)' },
+                        ]}
+                    ]
+                },
+                advantages: ['Extremamente leve e eficiente em termos de energia e dados.', 'O modelo de publicação/assinatura é altamente escalável.', 'Possui 3 níveis de Qualidade de Serviço (QoS) para garantir a entrega.'],
+                disadvantages: ['A centralização do broker pode ser um ponto único de falha.', 'Usa TCP, que demanda um pouco mais de recursos que UDP.']
+            },
+            'CoAP': {
+                title: 'CoAP (Constrained Application Protocol)',
+                description: 'Um protocolo projetado para ambientes com recursos restritos, funcionando como uma versão leve do HTTP. Utiliza UDP para comunicação rápida e eficiente, ideal para dispositivos com pouca bateria e processamento.',
+                 architecture: {
+                    type: 'layers',
+                    title: 'Pilha de Protocolo CoAP',
+                    transversal: [],
+                    horizontal: [
+                        { label: 'Aplicação', style: 'bg-gray-200' },
+                        { label: 'Requisição/Resposta (GET, POST, etc.)', style: 'bg-green-100' },
+                        { label: 'Mensagens (CON, NON, ACK, RST)', style: 'bg-green-200' },
+                        { label: 'UDP (Transporte)', style: 'bg-green-300' },
+                    ]
+                },
+                advantages: ['Muito leve, rápido e com baixo consumo de energia.', 'Adequado para redes com perdas.', 'Pode ser facilmente traduzido para HTTP, facilitando a integração com a web.'],
+                disadvantages: ['Por usar UDP, não é inerentemente confiável (mensagens podem ser perdidas).', 'A necessidade de confirmação (ACK) para confiabilidade pode aumentar o tempo de processamento.']
+            },
+            'XMPP-IoT': {
+                title: 'XMPP-IoT (Extensible Messaging and Presence Protocol)',
+                description: 'Um protocolo de comunicação aberto e descentralizado, originalmente criado para mensagens instantâneas (chat). É baseado em XML e usa uma arquitetura cliente-servidor, sendo flexível o suficiente para aplicações IoT.',
+                advantages: ['Padrão aberto, descentralizado e flexível.', 'Incorpora mecanismos de segurança como TLS.', 'Esquema de endereçamento JID para identificar dispositivos.'],
+                disadvantages: ['Mensagens baseadas em texto (XML) geram maior sobrecarga de dados.', 'Sem provisão nativa para Qualidade de Serviço (QoS).']
+            },
+            'RESTful HTTP': {
+                title: 'RESTful HTTP',
+                description: 'Não é um protocolo, mas uma arquitetura que usa o protocolo HTTP para comunicação. É o padrão da web e permite que dispositivos IoT exponham seus dados e funcionalidades como recursos acessíveis via API. Muito comum para integração com sistemas web existentes.',
+                advantages: ['Universalmente conhecido e fácil de implementar.', 'Independente de plataforma e linguagem.', 'Separação clara entre cliente e servidor.'],
+                disadvantages: ['Grande sobrecarga (cabeçalhos pesados) para mensagens pequenas e frequentes, típico de IoT.', 'O handshake do TCP/TLS consome recursos significativos dos dispositivos.']
+            },
+            'DDS': {
+                title: 'DDS (Data Distribution Service)',
+                description: 'Um protocolo de comunicação ponto a ponto (sem broker) totalmente distribuído, focado em alto desempenho, escalabilidade e comunicação em tempo real. Ideal para sistemas complexos e críticos como automação industrial e veículos autônomos.',
+                 architecture: {
+                    type: 'diagram',
+                    title: 'Modelo Conceitual DDS - Espaço Global de Dados',
+                    elements: [
+                        { type: 'box', label: 'Aplicação Publicadora' },
+                        { type: 'arrow', label: '⬇️' },
+                        { type: 'box', label: 'Espaço Global de Dados (Distribuído na Rede P2P)', style: 'bg-purple-100 border-purple-400 font-bold' },
+                        { type: 'arrow', label: '⬆️' },
+                        { type: 'box', label: 'Aplicação Assinante' },
+                    ]
+                },
+                advantages: ['Comunicação em tempo real com latência muito baixa.', 'Totalmente descentralizado, sem ponto único de falha.', 'Rico conjunto de políticas de QoS para controle fino da comunicação.'],
+                disadvantages: ['Muito pesado e complexo para sistemas embarcados simples.', 'Consome mais largura de banda que o MQTT.', 'Não se integra facilmente com serviços web.']
+            },
+            'AMQP': {
+                title: 'AMQP (Advanced Message Queuing Protocol)',
+                description: 'Um protocolo de padrão aberto para redes orientadas a mensagens, que segue o paradigma publicar-assinar com um broker. É mais robusto que o MQTT, com componentes como filas e trocas (exchanges) para roteamento avançado de mensagens.',
+                advantages: ['Extremamente confiável e seguro, com QoS garantido.', 'Garante interoperabilidade entre aplicações em linguagens distintas.', 'Oferece roteamento de mensagens avançado e flexível.'],
+                disadvantages: ['Mais complexo de implementar que o MQTT.', 'Requer maior largura de banda.', 'Pode ter problemas de compatibilidade entre versões mais antigas.']
+            }
+        };
+
+        const contentArea = document.getElementById('content-area');
+        const tabPlatforms = document.getElementById('tab-platforms');
+        const tabProtocols = document.getElementById('tab-protocols');
+
+        let currentView = 'platforms';
+        let chartInstance = null;
+        
+        const renderProsCons = (items, type) => {
+            const icon = type === 'advantage' ? '✓' : '✗';
+            return items.map(item => `
+                <li class="${type}">
+                    <span class="icon font-bold text-xl">${icon}</span>
+                    <span>${item}</span>
+                </li>
+            `).join('');
+        };
+        
+        const renderArchitecture = (arch) => {
+            if (!arch) return '';
+
+            let content = `<h3 class="text-xl font-bold mb-4 text-center" style="color:#A0522D;">${arch.title}</h3>`;
+            
+            if (arch.type === 'diagram') {
+                const elementsHtml = arch.elements.map(el => {
+                    if (el.type === 'box') {
+                        return `<div class="diagram-box ${el.style || ''}">${el.label}</div>`;
+                    }
+                    if (el.type === 'arrow') {
+                        return `<div class="arrow text-2xl font-bold">${el.label}</div>`;
+                    }
+                    if (el.type === 'group' && el.layout === 'horizontal') {
+                        const itemsHtml = el.items.map(item => {
+                             if (item.type === 'box') {
+                                return `<div class="diagram-box flex-1 ${item.style || ''}">${item.label}</div>`;
+                            }
+                            if (item.type === 'arrow') {
+                                return `<div class="arrow px-4 text-2xl font-bold">${item.label}</div>`;
+                            }
+                        }).join('');
+                        return `<div class="flex items-center justify-center flex-wrap">${itemsHtml}</div>`
+                    }
+                }).join('');
+                content += `<div class="mt-6 flex flex-col items-center">${elementsHtml}</div>`;
+            } else if (arch.type === 'layers') {
+                const horizontalLayers = arch.horizontal.map(layer => 
+                    `<div class="p-3 text-center rounded ${layer.style || ''}">${layer.label}</div>`
+                ).join('');
+
+                if (arch.transversal.length > 0) {
+                     const transversalLayers = arch.transversal.map(layer => 
+                        `<div class="p-3 text-center rounded my-2 md:my-0 ${layer.style || ''}">${layer.label}</div>`
+                    ).join('');
+                    content += `
+                        <div class="relative mt-6 border-2 border-dashed border-gray-300 p-2 rounded-lg">
+                            <div class="md:grid md:grid-cols-5 md:gap-2 items-stretch">
+                                <div class="flex flex-col justify-around text-center p-2">${transversalLayers[0]}</div>
+                                <div class="col-span-3 flex flex-col gap-2">${horizontalLayers}</div>
+                                <div class="flex flex-col justify-around text-center p-2">${transversalLayers[1]}</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                     content += `<div class="mt-6 flex flex-col gap-2">${horizontalLayers}</div>`;
+                }
+            }
+
+            return `<div class="mt-8 p-4 bg-gray-50 rounded-lg border">${content}</div>`;
+        };
+
+        const renderDetails = (data, key) => {
+            const item = data[key];
+            if (!item) return;
+
+            document.querySelectorAll('.item-selector').forEach(el => el.classList.remove('active'));
+            document.querySelector(`.item-selector[data-key="${key}"]`).classList.add('active');
+
+            const detailsDiv = document.getElementById('details-view');
+            
+            let prosConsHtml = '';
+            if (item.advantages || item.disadvantages) {
+                 prosConsHtml = `
+                    <div class="grid md:grid-cols-2 gap-6 mt-8">
+                        <div>
+                            <h3 class="text-xl font-bold mb-3 text-green-800">Vantagens</h3>
+                            <ul class="pro-con-list">${renderProsCons(item.advantages || [], 'advantage')}</ul>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold mb-3 text-red-800">Desvantagens</h3>
+                            <ul class="pro-con-list">${renderProsCons(item.disadvantages || [], 'disadvantage')}</ul>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            detailsDiv.innerHTML = `
+                <div class="p-4 md:p-6">
+                    <h2 class="text-3xl font-bold mb-4" style="color:#A0522D;">${item.title}</h2>
+                    <p class="text-base text-gray-700 leading-relaxed">${item.description || ''}</p>
+                    ${renderArchitecture(item.architecture)}
+                    ${prosConsHtml}
+                </div>
+            `;
+        };
+        
+        const renderComparisonChart = () => {
+             if (chartInstance) {
+                chartInstance.destroy();
+            }
+            const ctx = document.getElementById('comparisonChart').getContext('2d');
+            const chartData = {
+                labels: Object.keys(protocolsData),
+                datasets: [
+                    {
+                        label: 'Sobrecarga de Dados (Relativa)',
+                        data: [2, 1, 3, 5, 4, 4], 
+                        backgroundColor: 'rgba(210, 180, 140, 0.6)',
+                        borderColor: 'rgb(210, 180, 140)',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Complexidade de Implementação (Relativa)',
+                        data: [2, 3, 2, 1, 5, 4],
+                        backgroundColor: 'rgba(160, 82, 45, 0.6)',
+                        borderColor: 'rgb(160, 82, 45)',
+                        borderWidth: 1
+                    }
+                ]
+            };
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Nível Relativo (1=Baixo, 5=Alto)' }
+                        }
+                    },
+                    plugins: {
+                        title: { display: true, text: 'Comparativo de Protocolos IoT', font: { size: 18 } },
+                        tooltip: {
+                            callbacks: {
+                                title: function(tooltipItems) {
+                                    const item = tooltipItems[0];
+                                    let label = item.chart.data.labels[item.dataIndex];
+                                    return Array.isArray(label) ? label.join(' ') : label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        };
+        
+        const renderComparisonTable = (data, type) => {
+            const isPlatform = type === 'platforms';
+            const headers = isPlatform 
+                ? ['Plataforma', 'Foco Principal', 'Modelo', 'Vantagem Chave']
+                : ['Protocolo', 'Modelo de Comunicação', 'Transporte', 'Vantagem Chave'];
+            
+            const rows = Object.keys(data).map(key => {
+                const item = data[key];
+                const rowData = isPlatform
+                    ? [item.title, item.description.split('.')[1] || 'Gerenciamento de Dispositivos', 'PaaS / Código Aberto', item.advantages[0]]
+                    : [item.title, item.description.split('.')[0], item.title === 'CoAP' ? 'UDP' : 'TCP', item.advantages[0]];
+                return `
+                    <tr class="border-b hover:bg-amber-50">
+                        ${rowData.map(cell => `<td class="p-3">${cell}</td>`).join('')}
+                    </tr>
+                `;
+            }).join('');
+            
+            const tableHtml = `
+                <div class="p-4 md:p-6 overflow-x-auto">
+                    <h2 class="text-3xl font-bold mb-4" style="color:#A0522D;">Tabela Comparativa</h2>
+                    <table class="w-full text-left table-auto">
+                        <thead class="bg-amber-100">
+                            <tr>
+                                ${headers.map(h => `<th class="p-3 font-bold uppercase text-sm" style="color:#A0522D;">${h}</th>`).join('')}
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+            `;
+            document.getElementById('details-view').innerHTML = tableHtml;
+        }
+
+        const renderView = (view) => {
+            currentView = view;
+            const data = view === 'platforms' ? platformsData : protocolsData;
+            const keys = Object.keys(data);
+            const firstKey = keys[0];
+
+            const selectors = keys.map(key => `
+                <button class="item-selector w-full text-left p-4 font-medium" data-key="${key}">${data[key].title}</button>
+            `).join('');
+            
+            let subNav = '';
+            if (view === 'platforms') {
+                subNav = `<button id="compare-table-btn" class="w-full text-left p-4 font-bold bg-gray-100 hover:bg-gray-200 transition">📊 Ver Tabela Comparativa</button>`;
+            } else {
+                 subNav = `<button id="compare-chart-btn" class="w-full text-left p-4 font-bold bg-gray-100 hover:bg-gray-200 transition">📊 Ver Gráfico Comparativo</button>`;
+            }
+
+            contentArea.innerHTML = `
+                <div class="flex flex-col md:flex-row gap-6">
+                    <aside class="md:w-1/4 flex-shrink-0 card">
+                        <nav class="flex flex-col">${selectors}${subNav}</nav>
+                    </aside>
+                    <div id="details-view" class="md:w-3/4 flex-grow card min-h-[60vh]">
+                        ${view === 'protocols' ? '<div class="chart-container p-4"><canvas id="comparisonChart"></canvas></div>' : ''}
+                    </div>
+                </div>
+            `;
+            
+            if (view === 'protocols') {
+                 document.getElementById('details-view').innerHTML = `
+                    <div class="p-4 md:p-6">
+                         <h2 class="text-3xl font-bold mb-4" style="color:#A0522D;">Comparativo de Protocolos</h2>
+                         <p class="mb-4">Use o menu à esquerda para explorar cada protocolo em detalhe, ou analise este gráfico para uma visão geral de suas características relativas de sobrecarga e complexidade. Uma sobrecarga menor é ideal para dispositivos com pouca bateria, enquanto uma complexidade menor facilita a implementação.</p>
+                         <div class="chart-container"><canvas id="comparisonChart"></canvas></div>
+                    </div>`;
+                renderComparisonChart();
+            } else {
+                renderDetails(data, firstKey);
+            }
+
+            document.querySelectorAll('.item-selector').forEach(button => {
+                button.addEventListener('click', (e) => renderDetails(data, e.target.dataset.key));
+            });
+            
+            if (view === 'platforms') {
+                document.getElementById('compare-table-btn').addEventListener('click', () => renderComparisonTable(platformsData, 'platforms'));
+            } else {
+                document.getElementById('compare-chart-btn').addEventListener('click', () => {
+                    document.getElementById('details-view').innerHTML = '<div class="chart-container p-4"><canvas id="comparisonChart"></canvas></div>';
+                    renderComparisonChart();
+                });
+            }
+        };
+
+        tabPlatforms.addEventListener('click', () => {
+            tabPlatforms.classList.add('active');
+            tabProtocols.classList.remove('active');
+            renderView('platforms');
+        });
+
+        tabProtocols.addEventListener('click', () => {
+            tabProtocols.classList.add('active');
+            tabPlatforms.classList.remove('active');
+            renderView('protocols');
+        });
+
+        renderView('platforms');
+    </script>
+</body>
+</html>
